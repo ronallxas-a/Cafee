@@ -1,0 +1,8 @@
+{
+  "name": "Codex Design Bridge — KopiAI",
+  "id": "1538119883035293813",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"]
+}

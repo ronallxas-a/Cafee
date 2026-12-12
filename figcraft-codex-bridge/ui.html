@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body { margin: 0; background: #fff9f2; color: #211812; font: 13px Inter, Arial, sans-serif; }
+      main { padding: 18px; }
+      h1 { margin: 0 0 6px; font-size: 18px; }
+      p { color: #6e6258; line-height: 1.45; }
+      button { width: 100%; margin-top: 9px; padding: 11px; border: 0; border-radius: 10px; background: #59351f; color: white; font-weight: 700; cursor: pointer; }
+      button.secondary { background: #f1e4d2; color: #59351f; border: 1px solid #a8794e; }
+      pre { white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; padding: 10px; border: 1px solid #e6d7c3; border-radius: 10px; background: white; font-size: 11px; }
+      .hint { font-size: 11px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Codex Design Bridge</h1>
+      <p>Ekspor struktur halaman atau elemen terpilih, lalu salin hasilnya ke chat Codex agar saya dapat membaca konteks desain dengan akurat.</p>
+      <button onclick="parent.postMessage({ pluginMessage: { type: 'selection' } }, '*')">Ekspor pilihan aktif</button>
+      <button class="secondary" onclick="parent.postMessage({ pluginMessage: { type: 'page' } }, '*')">Ekspor halaman aktif</button>
+      <button class="secondary" onclick="copyPayload()">Salin hasil</button>
+      <pre id="output">Pilih salah satu tombol ekspor.</pre>
+      <p class="hint">Plugin ini bersifat baca-saja: tidak mengubah desain Anda.</p>
+    </main>
+    <script>
+      let latestPayload = "";
+      window.onmessage = (event) => {
+        const message = event.data.pluginMessage;
+        if (!message || message.type !== "payload") return;
+        latestPayload = message.payload;
+        document.getElementById("output").textContent = message.kind + "\n\n" + latestPayload;
+      };
+      async function copyPayload() {
+        if (!latestPayload) return;
+        await navigator.clipboard.writeText(latestPayload);
+        document.getElementById("output").textContent = "Hasil disalin. Tempelkan ke chat Codex.\n\n" + latestPayload;
+      }
+    </script>
+  </body>
+</html>
