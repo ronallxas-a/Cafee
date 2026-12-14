@@ -557,6 +557,7 @@ private fun AuthPillField(
         },
         keyboardOptions = KeyboardOptions(
             keyboardType = if (isPassword) KeyboardType.Password else keyboardType,
+            autoCorrectEnabled = !(isPassword || keyboardType == KeyboardType.Email || keyboardType == KeyboardType.Phone),
             imeAction = imeAction
         ),
         keyboardActions = KeyboardActions(

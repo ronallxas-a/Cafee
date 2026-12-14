@@ -87,6 +87,7 @@ import androidx.compose.material.icons.rounded.LockReset
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.RestaurantMenu
@@ -1553,11 +1554,13 @@ internal fun StaffManagementPage(
     onName: (String) -> Unit, onEmail: (String) -> Unit, onPhone: (String) -> Unit, onPassword: (String) -> Unit, onRole: (String) -> Unit,
     onCreate: (Boolean) -> Unit,
     onToggleDuty: (StaffDto, Boolean) -> Unit,
-    onResetPassword: (StaffDto, String, String) -> Unit = { _, _, _ -> }
+    onResetPassword: (StaffDto, String, String) -> Unit = { _, _, _ -> },
+    onDeleteStaff: (StaffDto) -> Unit = {}
 ) {
     val p = LocalCoffeePalette.current
     val reportById = remember(reportItems) { reportItems.associateBy { it.id } }
     var resetTarget by remember { mutableStateOf<StaffDto?>(null) }
+    var deleteTarget by remember { mutableStateOf<StaffDto?>(null) }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var resetError by remember { mutableStateOf("") }
@@ -1727,7 +1730,12 @@ internal fun StaffManagementPage(
                                 color = if (p.isDark) CoffeeInfoLight else CoffeeInfo
                             )
                         }
-                        Spacer(Modifier.weight(1f))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         OutlinedButton(
                             onClick = {
                                 resetTarget = item
@@ -1737,17 +1745,56 @@ internal fun StaffManagementPage(
                             },
                             shape = RoundedCornerShape(999.dp),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.heightIn(min = 32.dp)
+                            modifier = Modifier.weight(1f).heightIn(min = 34.dp)
                         ) {
                             Icon(Icons.Rounded.LockReset, contentDescription = null, modifier = Modifier.size(14.dp), tint = p.ink)
                             Spacer(Modifier.width(4.dp))
-                            Text("Ubah password", fontSize = 11.sp, color = p.ink)
+                            Text("Ubah password", fontSize = 11.sp, color = p.ink, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { deleteTarget = item },
+                            shape = RoundedCornerShape(999.dp),
+                            border = BorderStroke(1.dp, p.dangerText.copy(alpha = 0.55f)),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 34.dp)
+                        ) {
+                            Icon(Icons.Rounded.PersonRemove, contentDescription = null, modifier = Modifier.size(14.dp), tint = p.dangerText)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Berhentikan", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = p.dangerText, maxLines = 1)
                         }
                     }
                 }
             }
         }
         item { Spacer(Modifier.height(18.dp)) }
+    }
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            containerColor = p.card,
+            title = { Text("Berhentikan ${target.name}?", fontWeight = FontWeight.Bold, color = p.ink) },
+            text = {
+                Text(
+                    "Akun ${target.name} (${roleTitle(target.role)}) akan diberhentikan dan dihapus dari daftar staf aktif. Semua sesi login langsung dicabut, sementara riwayat transaksi dan jam kerja tetap tersimpan.",
+                    fontSize = 12.5.sp,
+                    lineHeight = 18.sp,
+                    color = p.muted
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteStaff(target)
+                        deleteTarget = null
+                    },
+                    shape = ButtonShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = CoffeeRed, contentColor = Color.White)
+                ) { Text("Berhentikan", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteTarget = null }) { Text("Batal", color = p.muted) }
+            }
+        )
     }
     resetTarget?.let { target ->
         AlertDialog(
@@ -2121,12 +2168,12 @@ internal fun StaffManagementTabContent(
             } else scope.launch {
                 onSetLoading(true)
                 try {
-                    val createdEmail = staffEmailInput.trim().ifBlank { null }
-                    val createdPhone = staffPhoneInput.trim().ifBlank { null }
+                    val createdEmail = cleanAuthInput(staffEmailInput).ifBlank { null }
+                    val createdPhone = cleanAuthInput(staffPhoneInput).ifBlank { null }
                     val result = ApiClient.service.createStaff("Bearer $token", StaffCreateRequest(staffNameInput.trim(), createdEmail, createdPhone, staffPasswordInput, staffRoleInput))
                     val updatedStaff = ApiClient.service.getStaff("Bearer $token").data
                     if (markOnDuty) {
-                        val newest = updatedStaff.firstOrNull { (createdEmail != null && it.email == createdEmail) || (createdPhone != null && it.phone == createdPhone) }
+                        val newest = updatedStaff.firstOrNull { (createdEmail != null && it.email.equals(createdEmail, ignoreCase = true)) || (createdPhone != null && it.phone == createdPhone) }
                         if (newest != null && newest.isOnDuty == 0) {
                             runCatching { ApiClient.service.setStaffDuty("Bearer $token", newest.id, StaffDutyRequest(true)) }
                         }
@@ -2159,6 +2206,19 @@ internal fun StaffManagementTabContent(
                 try {
                     val result = ApiClient.service.resetStaffPassword("Bearer $token", staff.id, StaffPasswordResetRequest(newPass, confirmPass))
                     onSetMessage(result.message ?: "Password ${staff.name} berhasil diperbarui.", false)
+                } catch (e: Exception) { onSetMessage(apiError(e), true) }
+                finally { onSetLoading(false) }
+            }
+        },
+        onDeleteStaff = { staff ->
+            scope.launch {
+                onSetLoading(true)
+                try {
+                    val result = ApiClient.service.deleteStaff("Bearer $token", staff.id)
+                    onSetMessage(result.message ?: "Akun ${staff.name} berhasil diberhentikan.", false)
+                    onUpdateStaffList(ApiClient.service.getStaff("Bearer $token").data)
+                    onUpdateDashboard(ApiClient.service.getAdminDashboard("Bearer $token").data)
+                    reloadStaffReport()
                 } catch (e: Exception) { onSetMessage(apiError(e), true) }
                 finally { onSetLoading(false) }
             }

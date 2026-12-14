@@ -94,6 +94,11 @@ internal fun roleTitle(role: String): String = when (role.lowercase()) {
 internal fun canValidateOrderReady(role: String): Boolean =
     role.trim().lowercase(Locale.ROOT) in setOf("cashier", "kasir", "barista", "chef", "cook", "koki", "admin")
 
+private val invisibleAuthCharsRegex = Regex("[\\u00A0\\u200B-\\u200D\\uFEFF]")
+
+internal fun cleanAuthInput(value: String): String =
+    value.replace(invisibleAuthCharsRegex, "").trim()
+
 internal fun temperatureLabel(value: String?): String = when (value) {
     "hot" -> "Panas"
     "cold" -> "Dingin"

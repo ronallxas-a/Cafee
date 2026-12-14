@@ -1231,7 +1231,7 @@ internal fun AuthLoginRegisterTabContent(
                 onSetLoading(true)
                 try {
                     val response = if (!isRegisterScreen) {
-                        ApiClient.service.login(LoginRequest(loginIdentifier.trim(), loginPassword))
+                        ApiClient.service.login(LoginRequest(cleanAuthInput(loginIdentifier), loginPassword))
                     } else {
                         if (registerPassword != registerPasswordConfirm) {
                             onSetMessage("Konfirmasi password tidak sama.", true)
@@ -1240,8 +1240,8 @@ internal fun AuthLoginRegisterTabContent(
                         }
                         ApiClient.service.register(RegisterRequest(
                             name = registerName.trim(),
-                            email = registerEmail.trim().ifBlank { null },
-                            phone = registerPhone.trim().ifBlank { null },
+                            email = cleanAuthInput(registerEmail).ifBlank { null },
+                            phone = cleanAuthInput(registerPhone).ifBlank { null },
                             password = registerPassword,
                             passwordConfirmation = registerPasswordConfirm
                         ))

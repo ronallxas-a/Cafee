@@ -148,6 +148,13 @@ class KopiDomainTest {
     }
 
     @Test
+    fun cleanAuthInput_stripsWhitespaceAndInvisibleCopyPasteCharacters() {
+        assertEquals("Andre1@gmail.com", cleanAuthInput(" \u00A0Andre1@gmail.com\u200B\uFEFF "))
+        assertEquals("0813665919922", cleanAuthInput("\u200C0813665919922\t\n"))
+        assertEquals("", cleanAuthInput("  \u00A0\u200B "))
+    }
+
+    @Test
     fun loyaltyCoinsAndChannelHelpers_computeThresholdAndRedemptionSafely() {
         assertEquals(0, estimateEarnedCoins(0L))
         assertEquals(0, estimateEarnedCoins(99_999L))

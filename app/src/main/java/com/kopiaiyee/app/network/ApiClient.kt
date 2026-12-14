@@ -831,6 +831,7 @@ interface ApiService {
     @POST("admin/staff/{staffId}/duty") suspend fun setStaffDuty(@Header("Authorization") authorization: String, @Path("staffId") staffId: Long, @Body request: StaffDutyRequest): BasicResponse
     @GET("admin/staff-report") suspend fun getStaffReport(@Header("Authorization") authorization: String, @Query("period") period: String = "daily", @Query("date") date: String? = null): StaffWorkReportResponse
     @POST("admin/staff/{staffId}/password") suspend fun resetStaffPassword(@Header("Authorization") authorization: String, @Path("staffId") staffId: Long, @Body request: StaffPasswordResetRequest): BasicResponse
+    @DELETE("admin/staff/{staffId}") suspend fun deleteStaff(@Header("Authorization") authorization: String, @Path("staffId") staffId: Long): BasicResponse
     @Multipart
     @POST("admin/menu-images") suspend fun uploadMenuImage(@Header("Authorization") authorization: String, @Part image: MultipartBody.Part): MenuImageUploadResponse
     @Multipart
