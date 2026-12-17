@@ -21,16 +21,27 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Cache Gradle 8.13 distribution
+        id: cache-gradle
+        uses: actions/cache@v4
         with:
-          gradle-version: "8.13"
-          # Repo stores a locally compiled gradle-wrapper.jar; CI runs official Gradle 8.13 directly instead.
-          validate-wrappers: false
+          path: ~/.local/gradle-8.13
+          key: gradle-dist-8.13-linux
+
+      - name: Install official Gradle 8.13
+        if: steps.cache-gradle.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local
+          curl -fsSL -o /tmp/gradle-8.13-bin.zip https://services.gradle.org/distributions/gradle-8.13-bin.zip
+          curl -fsSL -o /tmp/gradle-8.13-bin.zip.sha256 https://services.gradle.org/distributions/gradle-8.13-bin.zip.sha256
+          echo "$(cat /tmp/gradle-8.13-bin.zip.sha256)  /tmp/gradle-8.13-bin.zip" | sha256sum -c -
+          unzip -q /tmp/gradle-8.13-bin.zip -d ~/.local
+          rm -f /tmp/gradle-8.13-bin.zip /tmp/gradle-8.13-bin.zip.sha256
 
       - name: Run unit tests and build debug APK
-        run: gradle testDebugUnitTest assembleDebug --stacktrace
+        run: ~/.local/gradle-8.13/bin/gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
