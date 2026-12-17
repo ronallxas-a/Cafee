@@ -49,7 +49,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -137,7 +141,7 @@ internal fun CoffeeLoginPage(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Daftar akun pelanggan Coffee A/I untuk pesan lebih cepat & pantau riwayat.",
+                            text = "Daftar akun pelanggan Kopi A/I untuk pesan lebih cepat & pantau riwayat.",
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
                             color = p.muted
@@ -288,9 +292,10 @@ internal fun CoffeeLoginPage(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .heightIn(min = CoffeeSpacing.TouchMin)
                             .clip(RoundedCornerShape(20.dp))
-                            .clickable(onClick = onSwitchMode)
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .clickable(role = Role.Button, onClick = onSwitchMode)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = "Sudah punya akun? ",
@@ -309,9 +314,10 @@ internal fun CoffeeLoginPage(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
+                            .heightIn(min = CoffeeSpacing.TouchMin)
                             .clip(RoundedCornerShape(20.dp))
-                            .clickable(onClick = onSwitchMode)
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .clickable(role = Role.Button, onClick = onSwitchMode)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = "Belum punya akun? ",
@@ -328,6 +334,7 @@ internal fun CoffeeLoginPage(
 
                     Surface(
                         onClick = onGuestOrder,
+                        modifier = Modifier.heightIn(min = CoffeeSpacing.TouchMin),
                         shape = RoundedCornerShape(24.dp),
                         color = if (p.isDark) EspressoCardAlt else Color(0xFFF7F2EC),
                         border = BorderStroke(
@@ -335,14 +342,18 @@ internal fun CoffeeLoginPage(
                             if (p.isDark) EspressoBorder else Color(0xFFE7DACB)
                         )
                     ) {
-                        Text(
-                            text = "Pesan Sebagai Tamu",
-                            color = accentLinkColor,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = "Pesan Sebagai Tamu",
+                                color = accentLinkColor,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
                 }
             }
@@ -409,10 +420,11 @@ private fun AuthHeroHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .clickable(onClick = onBackToLogin)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .heightIn(min = CoffeeSpacing.TouchMin)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .clickable(role = Role.Button, onClick = onBackToLogin)
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
@@ -444,7 +456,7 @@ private fun AuthHeroHeader(
                     Text(
                         text = buildAnnotatedString {
                             withStyle(SpanStyle(color = CoffeePaper)) {
-                                append("Coffee ")
+                                append("Kopi ")
                             }
                             withStyle(SpanStyle(color = CoffeePeach)) {
                                 append("A/I")
@@ -477,7 +489,7 @@ private fun AuthHeroHeader(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.logo_coffee_ai_mark),
-                        contentDescription = "Logo Coffee A/I",
+                        contentDescription = "Logo Kopi A/I",
                         contentScale = ContentScale.Fit,
                         colorFilter = ColorFilter.tint(CoffeePaper),
                         modifier = Modifier
@@ -508,7 +520,7 @@ private fun AuthPillField(
     val containerBg = if (p.isDark) EspressoCard else Color(0xFFF6F3EF)
     val unfocusedBorder = if (p.isDark) EspressoBorder else Color(0xFFE7DDD2)
     val focusedBorder = if (p.isDark) RoastGold else CoffeeBrown
-    val iconTint = if (p.isDark) MutedTextDark else Color(0xFF8C7768)
+    val iconTint = if (p.isDark) MutedTextDark else MutedText
 
     OutlinedTextField(
         value = value,
@@ -594,8 +606,12 @@ private fun AuthPillPrimaryButton(
             .fillMaxWidth()
             .height(54.dp)
             .clip(RoundedCornerShape(28.dp))
+            .alpha(if (loading) 0.72f else 1f)
             .background(brush)
-            .clickable(enabled = !loading, onClick = onClick),
+            .clickable(enabled = !loading, role = Role.Button, onClick = onClick)
+            .semantics {
+                if (loading) contentDescription = "Memproses $text"
+            },
         contentAlignment = Alignment.Center
     ) {
         if (loading) {

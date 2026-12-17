@@ -155,6 +155,24 @@ class KopiDomainTest {
     }
 
     @Test
+    fun indonesianStockFormattingAndUnitEquivalents_renderAndParseCleanly() {
+        assertEquals("80.009", formatIndonesianNumber(80009.0))
+        assertEquals("60.800", formatIndonesianNumber(60800.0))
+        assertEquals("12,5", formatIndonesianNumber(12.5))
+        assertEquals("80.009", formatIndonesianQuantityInput("80009"))
+        assertEquals("60.500", formatIndonesianQuantityInput("60.500"))
+        assertEquals("12,5", formatIndonesianQuantityInput("12,5"))
+        assertEquals(80009.0, parseIndonesianNumber("80.009")!!, 0.0001)
+        assertEquals(60500.0, parseIndonesianNumber("60.500")!!, 0.0001)
+        assertEquals(12.5, parseIndonesianNumber("12,5")!!, 0.0001)
+
+        assertEquals("95.000 ml (= 5 galon)", formatStockWithEquivalent("95000.000", "ml", "Air mineral"))
+        assertEquals("50.000 gram (= 50 kg)", formatStockWithEquivalent("50000.000", "gram", "Beras Putih"))
+        assertEquals("20.000 ml (= 20 liter)", formatStockWithEquivalent("20000.000", "ml", "Sirup Vanila"))
+        assertEquals("171 pcs", formatStockWithEquivalent("171.000", "pcs", "Box Makanan"))
+    }
+
+    @Test
     fun loyaltyCoinsAndChannelHelpers_computeThresholdAndRedemptionSafely() {
         assertEquals(0, estimateEarnedCoins(0L))
         assertEquals(0, estimateEarnedCoins(99_999L))
@@ -172,5 +190,18 @@ class KopiDomainTest {
         assertEquals("http://192.168.100.9:8001", ApiClient.webBaseOrigin("http://192.168.100.9:8001/api/"))
         assertEquals("🌐 Pesan Web", orderChannelLabel("web"))
         assertEquals("📱 Aplikasi", orderChannelLabel("app"))
+    }
+
+    @Test
+    fun syncedDesignPalettes_meetWcagAaNormalTextContrast() {
+        val white = androidx.compose.ui.graphics.Color.White
+        assertTrue(wcagContrastRatio(white, PurrCaramel) >= 4.5)
+        assertTrue(wcagContrastRatio(PurrCaramel, white) >= 4.5)
+        assertTrue(wcagContrastRatio(white, PurrBrown) >= 4.5)
+        assertTrue(wcagContrastRatio(WarmCreamPalette.muted, CoffeeCream) >= 4.5)
+        assertTrue(wcagContrastRatio(QuantroLightPalette.muted, QuantroLightPalette.canvas) >= 4.5)
+        assertTrue(wcagContrastRatio(QuantroLightPalette.accent, white) >= 4.5)
+        assertTrue(wcagContrastRatio(QuantroDarkPalette.muted, QuantroDarkPalette.card) >= 4.5)
+        assertTrue(wcagContrastRatio(QuantroDarkPalette.ctaText, QuantroDarkPalette.ctaBg) >= 4.5)
     }
 }

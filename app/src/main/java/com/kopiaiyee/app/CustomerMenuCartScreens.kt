@@ -601,7 +601,45 @@ internal fun MenuPage(
                     }
                 }
             } else if (filtered.isEmpty()) {
-                item { EmptyCard("Menu belum tersedia atau tidak cocok dengan pencarian. Pastikan data menu sudah ada di database.") }
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CardShapeMedium,
+                        border = p.cardBorderStroke(),
+                        colors = CardDefaults.cardColors(containerColor = p.card)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(CoffeeSpacing.Lg),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(CoffeeSpacing.Sm)
+                        ) {
+                            Text(
+                                text = if (selectedCategory != "Semua") {
+                                    "Belum ada menu pada kategori $selectedCategory."
+                                } else {
+                                    "Menu belum tersedia saat ini. Coba muat ulang katalog."
+                                },
+                                color = p.muted,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = {
+                                    if (selectedCategory != "Semua") selectedCategory = "Semua"
+                                    else onRetryLoad()
+                                },
+                                shape = ButtonShape,
+                                modifier = Modifier.heightIn(min = CoffeeSpacing.TouchMin),
+                                colors = ButtonDefaults.buttonColors(containerColor = p.ctaBg, contentColor = p.ctaText)
+                            ) {
+                                Text(
+                                    text = if (selectedCategory != "Semua") "Tampilkan Semua Menu" else "Muat Ulang Katalog",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
             } else {
                 items(chunkedRows, key = { row -> row.joinToString("_") { it.id.toString() } }) { rowItems ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -850,15 +888,19 @@ private fun CustomerLayeredMenuHero(
                         onClick = onAction,
                         shape = RoundedCornerShape(12.dp),
                         color = RoastGold,
-                        modifier = Modifier.heightIn(min = 38.dp)
+                        modifier = Modifier.heightIn(min = 44.dp)
                     ) {
-                        Text(
-                            text = "Pesan Pilihan Ini",
-                            color = EspressoCanvas,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = "Pesan Pilihan Ini",
+                                color = EspressoCanvas,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

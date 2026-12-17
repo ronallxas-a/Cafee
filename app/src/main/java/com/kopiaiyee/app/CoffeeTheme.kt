@@ -16,13 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Palet warna selaras dengan pembaruan Web Kopi A/I:
-// - Customer / Menu: Purr'Coffee (krem hangat, karamel, cokelat sangrai) di atas background doodle kopi
+// Palet warna selaras dengan pembaruan Web Kopi A/I (public/css/tokens.css) dan terverifikasi WCAG 2.2 AA:
+// - Customer / Menu: Purr'Coffee (krem hangat, karamel AA #AD541A, cokelat sangrai) di atas background doodle kopi
 // - Dashboard Admin & Supervisor: Quantro (frame luar charcoal gelap, kanvas membulat terang/gelap, aksen amber)
-internal val PurrCaramel = Color(0xFFC86A28)
+internal val PurrCaramel = Color(0xFFAD541A)      // 5.17:1 pada putih & teks putih (WCAG AA)
+internal val PurrCaramelGlow = Color(0xFFC86A28)  // Highlight dekoratif & gradien hangat
 internal val PurrCaramelSoft = Color(0xFFFDEBD9)
-internal val PurrBrown = Color(0xFF8B5733)
-internal val PurrBrownDeep = Color(0xFF6E4223)
+internal val PurrBrown = Color(0xFF8B5733)        // 5.98:1 dengan teks putih
+internal val PurrBrownDeep = Color(0xFF6E4223)    // 8.51:1 dengan teks putih
 
 internal val QuantroFrame = Color(0xFF131417)
 internal val QuantroFrameSurface = Color(0xFF1D1F24)
@@ -44,7 +45,7 @@ internal val EspressoBorder = Color(0xFF2E333E)
 
 internal val CoffeeDark = Color(0xFF241911)
 internal val CoffeeBrown = Color(0xFF8B5733)
-internal val CoffeeCaramel = Color(0xFFC86A28)
+internal val CoffeeCaramel = PurrCaramel
 internal val RoastGold = Color(0xFFF59E0B)
 internal val CoffeePeach = Color(0xFFF4D2B0)
 internal val CoffeeCream = Color(0xFFF9EFE3)
@@ -53,7 +54,7 @@ internal val CoffeeCanvas = Color(0xFFF6E9D9)
 internal val CoffeePaper = Color(0xFFFFFBF6)
 internal val CoffeeCardBorder = Color(0xFFEADACA)
 internal val CoffeeInk = Color(0xFF241911)
-internal val MutedText = Color(0xFF6E5A4C)
+internal val MutedText = Color(0xFF5E4B3E)        // 7.24:1 pada CoffeeCream, selaras --kopi-muted-700
 internal val MutedTextDark = Color(0xFF9CA3B2)
 internal val CoffeeOutline = Color(0xFFD8C2AC)
 
@@ -77,8 +78,31 @@ internal val CoffeeInfoSoft = Color(0xFFDBEAFE)
 internal val CoffeeInfoDarkBg = Color(0xFF1B2B45)
 internal val CoffeeInfoLight = Color(0xFF93C5FD)
 
-internal val CoffeeDisplayFont = FontFamily.SansSerif
+internal val CoffeeDisplayFont = FontFamily.Serif
 internal val CoffeeBodyFont = FontFamily.SansSerif
+
+internal object CoffeeSpacing {
+    val Xs = 4.dp
+    val Sm = 8.dp
+    val Md = 12.dp
+    val Lg = 16.dp
+    val Xl = 24.dp
+    val TouchMin = 48.dp
+}
+
+internal fun wcagContrastRatio(foreground: Color, background: Color): Double {
+    fun linearize(channel: Float): Double {
+        val c = channel.toDouble()
+        return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    fun relativeLuminance(color: Color): Double =
+        0.2126 * linearize(color.red) + 0.7152 * linearize(color.green) + 0.0722 * linearize(color.blue)
+    val l1 = relativeLuminance(foreground)
+    val l2 = relativeLuminance(background)
+    val lighter = maxOf(l1, l2)
+    val darker = minOf(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
+}
 
 internal val CoffeeTypography = Typography(
     displaySmall = TextStyle(
@@ -235,8 +259,8 @@ internal val QuantroLightPalette = CoffeePalette(
     cardBorder = QuantroLightLine,
     ink = Color(0xFF17191E),
     inkSecondary = Color(0xFF17191E),
-    muted = Color(0xFF646B78),
-    accent = Color(0xFFD97706),
+    muted = Color(0xFF59606D), // 5.90:1 pada QuantroLightCanvas
+    accent = Color(0xFFB45309), // 5.02:1 pada putih (WCAG AA)
     ctaBg = Color(0xFF17191E),
     ctaText = Color.White,
     inputBg = Color(0xFFF9FAFB),

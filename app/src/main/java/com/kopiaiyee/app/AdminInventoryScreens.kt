@@ -405,14 +405,14 @@ internal fun StockOpnamePage(
 
     // Saat sesi sedang berjalan, jika counts lokal masih kosong untuk item yang belum dihitung, kita tetap mempermudah pengecekan
     val filledCount = remember(details, counts) {
-        details.count { (counts[it.id]?.replace(',', '.')?.toDoubleOrNull() ?: it.physicalStock?.toDoubleOrNull()) != null }
+        details.count { (parseIndonesianNumber(counts[it.id]) ?: it.physicalStock?.toDoubleOrNull()) != null }
     }
     val savedToServerCount = remember(details) {
         details.count { it.physicalStock != null }
     }
     val unsavedDraftCount = remember(details, counts, reasons, notes) {
         details.count { d ->
-            val enteredPhys = counts[d.id]?.replace(',', '.')?.toDoubleOrNull()
+            val enteredPhys = parseIndonesianNumber(counts[d.id])
             val savedPhys = d.physicalStock?.toDoubleOrNull()
             val physChanged = enteredPhys != null && (savedPhys == null || kotlin.math.abs(enteredPhys - savedPhys) > 0.000001)
             val reasonChanged = reasons[d.id] != null && reasons[d.id] != (d.reasonCode ?: "")
@@ -422,14 +422,14 @@ internal fun StockOpnamePage(
     }
     val varianceDetails = remember(details, counts) {
         details.filter { d ->
-            val phys = counts[d.id]?.replace(',', '.')?.toDoubleOrNull() ?: d.physicalStock?.toDoubleOrNull()
+            val phys = parseIndonesianNumber(counts[d.id]) ?: d.physicalStock?.toDoubleOrNull()
             val sys = d.systemStock?.toDoubleOrNull() ?: 0.0
             phys != null && kotlin.math.abs(phys - sys) > 0.000001
         }
     }
     val filteredDetails = remember(details, varianceDetails, counts, opnameFilter, searchQuery) {
         val byTab = when (opnameFilter) {
-            "uncounted" -> details.filter { (counts[it.id]?.replace(',', '.')?.toDoubleOrNull() ?: it.physicalStock?.toDoubleOrNull()) == null }
+            "uncounted" -> details.filter { (parseIndonesianNumber(counts[it.id]) ?: it.physicalStock?.toDoubleOrNull()) == null }
             "variance" -> varianceDetails
             else -> details
         }
@@ -526,14 +526,14 @@ internal fun StockOpnamePage(
                             Column(Modifier.weight(1f)) {
                                 Text(ing.name, color = p.ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text(
-                                    "${ing.categoryName ?: "Bahan"} · Stok sistem: ${formatQuantityDisplay(ing.currentStock)} ${ing.unit}",
+                                    "${ing.categoryName ?: "Bahan"} · Stok sistem: ${formatStockWithEquivalent(ing.currentStock, ing.unit, ing.name)}",
                                     color = p.muted,
                                     fontSize = 11.sp,
                                     modifier = Modifier.padding(top = 2.dp)
                                 )
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("${formatQuantityDisplay(ing.currentStock)} ${ing.unit}", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text("${formatIndonesianNumber(stockQty)} ${ing.unit}", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                 Text("Nilai ${rupiah(totalValue)}", color = p.inkSecondary, fontSize = 10.sp)
                             }
                         }
@@ -792,9 +792,10 @@ internal fun StockOpnamePage(
             }
 
             items(filteredDetails, key = { it.id }) { detail ->
-                val entered = counts[detail.id] ?: detail.physicalStock.orEmpty()
-                val physical = entered.replace(',', '.').toDoubleOrNull()
                 val systemQty = detail.systemStock?.toDoubleOrNull() ?: 0.0
+                val savedPhysQty = detail.physicalStock?.toDoubleOrNull()
+                val entered = counts[detail.id] ?: savedPhysQty?.let { formatIndonesianNumber(it) }.orEmpty()
+                val physical = parseIndonesianNumber(entered)
                 val unitCost = detail.unitCost?.toDoubleOrNull() ?: 0.0
                 val difference = physical?.minus(systemQty)
                 val hasVariance = difference != null && kotlin.math.abs(difference) > 0.000001
@@ -814,7 +815,7 @@ internal fun StockOpnamePage(
                             Column(Modifier.weight(1f)) {
                                 Text(detail.ingredientName, color = p.ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 Text(
-                                    "Sistem ${formatQuantityDisplay(detail.systemStock)} ${detail.unit} · HPP ${rupiah(unitCost.toLong())}/${detail.unit}",
+                                    "Sistem ${formatStockWithEquivalent(detail.systemStock, detail.unit, detail.ingredientName)} · HPP ${rupiah(unitCost.toLong())}/${detail.unit}",
                                     color = p.inkSecondary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -824,7 +825,7 @@ internal fun StockOpnamePage(
                             when {
                                 hasVariance -> Box(Modifier.background(p.dangerBg, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     val sign = if ((difference ?: 0.0) > 0) "+" else ""
-                                    Text("Selisih $sign${formatQuantityDisplay(difference.toString())}", color = p.dangerText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("Selisih $sign${formatIndonesianNumber(difference ?: 0.0)}", color = p.dangerText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                                 isMatchingSystem -> Box(Modifier.background(p.successBg, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp)) {
                                     Text("Selisih 0", color = p.successText, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -846,6 +847,11 @@ internal fun StockOpnamePage(
                                     onValueChange = { onCountChange(detail.id, it) },
                                     modifier = Modifier.weight(1f),
                                     label = { Text("Stok Fisik (${detail.unit})") },
+                                    supportingText = physical?.let { physVal ->
+                                        stockEquivalentLabel(physVal, detail.unit, detail.ingredientName)?.let { eq ->
+                                            { Text(eq, fontSize = 10.sp, color = p.muted) }
+                                        }
+                                    },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     shape = InputShape,
@@ -853,8 +859,7 @@ internal fun StockOpnamePage(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        val formatted = if (systemQty % 1.0 == 0.0) systemQty.toLong().toString() else systemQty.toString()
-                                        onCountChange(detail.id, formatted)
+                                        onCountChange(detail.id, formatIndonesianNumber(systemQty))
                                     },
                                     enabled = !busy && !isMatchingSystem,
                                     modifier = Modifier.height(50.dp).padding(top = 4.dp),
@@ -909,7 +914,7 @@ internal fun StockOpnamePage(
                             }
                         } else {
                             Text(
-                                "Fisik: ${formatQuantityDisplay(detail.physicalStock)} ${detail.unit} · Selisih: ${formatQuantityDisplay(detail.difference)} ${detail.unit}",
+                                "Fisik: ${formatStockWithEquivalent(detail.physicalStock, detail.unit, detail.ingredientName)} · Selisih: ${formatIndonesianNumber(detail.difference?.toDoubleOrNull() ?: 0.0)} ${detail.unit}",
                                 color = p.inkSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1019,7 +1024,7 @@ internal fun StockOpnamePage(
                                 row.details.forEach { d ->
                                     val unitPrice = d.unitCost?.toDoubleOrNull()?.toLong() ?: 0L
                                     Text(
-                                        "${d.ingredientName}: sistem ${formatQuantityDisplay(d.systemStock)} ${d.unit} · fisik ${formatQuantityDisplay(d.physicalStock)} ${d.unit} · ${rupiah(unitPrice)}/${d.unit}",
+                                        "${d.ingredientName}: sistem ${formatStockWithEquivalent(d.systemStock, d.unit, d.ingredientName)} · fisik ${formatStockWithEquivalent(d.physicalStock, d.unit, d.ingredientName)} · ${rupiah(unitPrice)}/${d.unit}",
                                         color = p.muted,
                                         fontSize = 10.sp,
                                         modifier = Modifier.padding(top = 2.dp)
@@ -2350,10 +2355,26 @@ internal fun StockOpnameTabContent(
     onShowLiveOrderAlert: (LiveOrderAlert) -> Unit
 ) {
     if (currentRole in listOf("admin", "supervisor", "cashier", "waiter", "barista", "chef")) {
+        // Auto-isi stok fisik dari angka stok sistem saat sesi counting dibuka agar petugas cukup ubah yang berbeda.
+        LaunchedEffect(ingredientOpnameSession?.id, ingredientOpnameSession?.status) {
+            val active = ingredientOpnameSession ?: return@LaunchedEffect
+            if (active.status != "counting") return@LaunchedEffect
+            val nextCounts = ingredientOpnameCounts.toMutableMap()
+            var changed = false
+            active.details.forEach { d ->
+                if (nextCounts[d.id].isNullOrBlank()) {
+                    val baseVal = d.physicalStock?.toDoubleOrNull() ?: d.systemStock?.toDoubleOrNull() ?: 0.0
+                    nextCounts[d.id] = formatIndonesianNumber(baseVal)
+                    changed = true
+                }
+            }
+            if (changed) onUpdateCounts(nextCounts)
+        }
+
         suspend fun syncPendingOpnameDetails(session: IngredientOpnameSessionDto): Boolean {
             for (detail in session.details) {
                 val enteredRaw = ingredientOpnameCounts[detail.id]
-                val physical = enteredRaw?.replace(',', '.')?.toDoubleOrNull()
+                val physical = parseIndonesianNumber(enteredRaw)
                     ?: detail.physicalStock?.toDoubleOrNull()
                 if (physical == null || physical < 0) {
                     onSetMessage("Masih ada bahan yang belum diisi: ${detail.ingredientName}. Klik 'Samakan Sisa dengan Sistem' atau isi angkanya.", true)
@@ -2392,7 +2413,7 @@ internal fun StockOpnameTabContent(
             notes = ingredientOpnameNotes,
             busy = loading,
             approvalFocusTrigger = opnameApprovalFocusTrigger,
-            onCountChange = { id, value -> onUpdateCounts(ingredientOpnameCounts + (id to value.filter { it.isDigit() || it == '.' || it == ',' })) },
+            onCountChange = { id, value -> onUpdateCounts(ingredientOpnameCounts + (id to formatIndonesianQuantityInput(value))) },
             onReasonChange = { id, value -> onUpdateReasons(ingredientOpnameReasons + (id to value)) },
             onNoteChange = { id, value -> onUpdateNotes(ingredientOpnameNotes + (id to value)) },
             onFillMatchingSystem = { onlyUnfilled ->
@@ -2403,8 +2424,7 @@ internal fun StockOpnameTabContent(
                     val hasValue = !nextCounts[d.id].isNullOrBlank() || d.physicalStock != null
                     if (!onlyUnfilled || !hasValue) {
                         val sysVal = d.systemStock?.toDoubleOrNull() ?: 0.0
-                        val formatted = if (sysVal % 1.0 == 0.0) sysVal.toLong().toString() else sysVal.toString()
-                        nextCounts[d.id] = formatted
+                        nextCounts[d.id] = formatIndonesianNumber(sysVal)
                         filledCount++
                     }
                 }
@@ -2426,7 +2446,7 @@ internal fun StockOpnameTabContent(
                         val initialCounts = mutableMapOf<Long, String>()
                         newSession?.details?.forEach { d ->
                             val sysVal = d.systemStock?.toDoubleOrNull() ?: 0.0
-                            initialCounts[d.id] = if (sysVal % 1.0 == 0.0) sysVal.toLong().toString() else sysVal.toString()
+                            initialCounts[d.id] = formatIndonesianNumber(sysVal)
                         }
                         onUpdateCounts(initialCounts)
                         onUpdateReasons(emptyMap())
@@ -2436,7 +2456,7 @@ internal fun StockOpnameTabContent(
                 }
             },
             onSaveCount = { detail ->
-                val physical = ingredientOpnameCounts[detail.id]?.replace(',', '.')?.toDoubleOrNull()
+                val physical = parseIndonesianNumber(ingredientOpnameCounts[detail.id])
                     ?: detail.physicalStock?.toDoubleOrNull()
                 if (physical == null || physical < 0) onSetMessage("Masukkan jumlah fisik yang valid untuk ${detail.ingredientName}.", true)
                 else scope.launch {
@@ -2464,7 +2484,7 @@ internal fun StockOpnameTabContent(
                     try {
                         var savedCount = 0
                         for (detail in activeSession.details) {
-                            val physical = ingredientOpnameCounts[detail.id]?.replace(',', '.')?.toDoubleOrNull()
+                            val physical = parseIndonesianNumber(ingredientOpnameCounts[detail.id])
                                 ?: detail.physicalStock?.toDoubleOrNull() ?: continue
                             if (physical < 0) continue
                             val sys = detail.systemStock?.toDoubleOrNull() ?: 0.0

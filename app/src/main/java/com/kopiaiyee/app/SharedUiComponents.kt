@@ -76,7 +76,9 @@ import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.BakeryDining
+import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Fastfood
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Groups
@@ -127,6 +129,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -361,36 +369,45 @@ internal fun AppHeader(
                     )
                 }
                 if (onNotificationClick != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(if (notificationCount > 0) PurrCaramelSoft else Color.White)
-                            .border(1.dp, if (notificationCount > 0) PurrCaramel.copy(alpha = 0.45f) else CoffeeCardBorder, CircleShape)
-                            .clickable(onClick = onNotificationClick),
-                        contentAlignment = Alignment.Center
+                    val notifDesc = if (notificationCount > 0) {
+                        "Pesanan & Notifikasi, $notificationCount belum dibaca"
+                    } else {
+                        "Pesanan & Notifikasi"
+                    }
+                    IconButton(
+                        onClick = onNotificationClick,
+                        modifier = Modifier.semantics { contentDescription = notifDesc }
                     ) {
-                        Icon(
-                            imageVector = if (notificationCount > 0) Icons.Rounded.NotificationsActive else Icons.Rounded.Notifications,
-                            contentDescription = "Pesanan & Notifikasi",
-                            tint = if (notificationCount > 0) PurrCaramel else PurrBrownDeep,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        if (notificationCount > 0) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(16.dp)
-                                    .clip(CircleShape)
-                                    .background(PurrCaramel),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = if (notificationCount > 9) "9+" else "$notificationCount",
-                                    color = Color.White,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(if (notificationCount > 0) PurrCaramelSoft else Color.White)
+                                .border(1.dp, if (notificationCount > 0) PurrCaramel.copy(alpha = 0.45f) else CoffeeCardBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (notificationCount > 0) Icons.Rounded.NotificationsActive else Icons.Rounded.Notifications,
+                                contentDescription = null,
+                                tint = if (notificationCount > 0) PurrCaramel else PurrBrownDeep,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            if (notificationCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(16.dp)
+                                        .clip(CircleShape)
+                                        .background(PurrCaramel),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = if (notificationCount > 9) "9+" else "$notificationCount",
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
                     }
@@ -485,58 +502,68 @@ internal fun AppHeader(
                 }
             }
             if (onToggleTheme != null && isDarkTheme != null) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(QuantroFrameSurface)
-                        .border(1.dp, QuantroFrameBorder, RoundedCornerShape(10.dp))
-                        .clickable(onClick = onToggleTheme),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = if (isDarkTheme) "Ganti ke tema terang" else "Ganti ke tema gelap",
-                        tint = QuantroAmberLight,
-                        modifier = Modifier.size(18.dp)
-                    )
+                IconButton(onClick = onToggleTheme) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(QuantroFrameSurface)
+                            .border(1.dp, QuantroFrameBorder, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = if (isDarkTheme) "Ganti ke tema terang" else "Ganti ke tema gelap",
+                            tint = QuantroAmberLight,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
             if (onNotificationClick != null) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (notificationCount > 0) Color(0xFF332613) else QuantroFrameSurface)
-                        .border(
-                            1.dp,
-                            if (notificationCount > 0) QuantroAmber.copy(alpha = 0.65f) else QuantroFrameBorder,
-                            RoundedCornerShape(10.dp)
-                        )
-                        .clickable(onClick = onNotificationClick),
-                    contentAlignment = Alignment.Center
+                val staffNotifDesc = if (notificationCount > 0) {
+                    "Notifikasi Persetujuan, $notificationCount menunggu"
+                } else {
+                    "Notifikasi Persetujuan"
+                }
+                IconButton(
+                    onClick = onNotificationClick,
+                    modifier = Modifier.semantics { contentDescription = staffNotifDesc }
                 ) {
-                    Icon(
-                        imageVector = if (notificationCount > 0) Icons.Rounded.NotificationsActive else Icons.Rounded.Notifications,
-                        contentDescription = "Notifikasi Persetujuan",
-                        tint = if (notificationCount > 0) QuantroAmberLight else Color(0xFFD1D5DB),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    if (notificationCount > 0) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(15.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFDC2626)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (notificationCount > 9) "9+" else "$notificationCount",
-                                color = Color.White,
-                                fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (notificationCount > 0) Color(0xFF332613) else QuantroFrameSurface)
+                            .border(
+                                1.dp,
+                                if (notificationCount > 0) QuantroAmber.copy(alpha = 0.65f) else QuantroFrameBorder,
+                                RoundedCornerShape(10.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (notificationCount > 0) Icons.Rounded.NotificationsActive else Icons.Rounded.Notifications,
+                            contentDescription = null,
+                            tint = if (notificationCount > 0) QuantroAmberLight else Color(0xFFD1D5DB),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        if (notificationCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(15.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFDC2626)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (notificationCount > 9) "9+" else "$notificationCount",
+                                    color = Color.White,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }
@@ -560,14 +587,23 @@ internal fun AuthMessageBanner(message: String, isError: Boolean, darkSurface: B
         isError -> CoffeeRed
         else -> CoffeeGreen
     }
-    Box(
-        Modifier
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
+            .padding(vertical = CoffeeSpacing.Xs)
             .background(bg, RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 9.dp)
+            .padding(horizontal = CoffeeSpacing.Md, vertical = 10.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CoffeeSpacing.Sm)
     ) {
-        Text(message, color = fg, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Icon(
+            imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircleOutline,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(message, color = fg, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -578,14 +614,18 @@ internal fun PrimaryBrownGradientButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val brush = Brush.horizontalGradient(listOf(Color(0xFF6B4026), Color(0xFF4A2A17)))
+    val brush = Brush.horizontalGradient(listOf(PurrBrown, PurrBrownDeep))
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(16.dp))
+            .alpha(if (loading) 0.72f else 1f)
             .background(brush)
-            .clickable(enabled = !loading, onClick = onClick),
+            .clickable(enabled = !loading, role = Role.Button, onClick = onClick)
+            .semantics {
+                if (loading) contentDescription = "Memproses $text"
+            },
         contentAlignment = Alignment.Center
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)

@@ -271,10 +271,74 @@ private val quantityFormatThreadLocal = object : ThreadLocal<DecimalFormat>() {
     override fun initialValue(): DecimalFormat = DecimalFormat("#,##0.###", DecimalFormatSymbols(Locale.US))
 }
 
+private val indonesianNumberFormatThreadLocal = object : ThreadLocal<DecimalFormat>() {
+    override fun initialValue(): DecimalFormat = DecimalFormat("#,##0.###", DecimalFormatSymbols(idLocale))
+}
+
+private val indonesianTwoDecimalFormatThreadLocal = object : ThreadLocal<DecimalFormat>() {
+    override fun initialValue(): DecimalFormat = DecimalFormat("#,##0.##", DecimalFormatSymbols(idLocale))
+}
+
+private val airMineralRegex = Regex("\\bair\\b|galon", RegexOption.IGNORE_CASE)
+
 internal fun formatQuantityDisplay(value: String?): String {
     val number = value?.replace(',', '.')?.toDoubleOrNull() ?: return "0"
     val formatter = quantityFormatThreadLocal.get() ?: DecimalFormat("#,##0.###", DecimalFormatSymbols(Locale.US))
     return formatter.format(number)
+}
+
+internal fun formatIndonesianNumber(value: Double, maxFractionDigits: Int = 3): String {
+    val normalized = if (kotlin.math.abs(value) < 0.0005) 0.0 else value
+    val formatter = if (maxFractionDigits <= 2) {
+        indonesianTwoDecimalFormatThreadLocal.get() ?: DecimalFormat("#,##0.##", DecimalFormatSymbols(idLocale))
+    } else {
+        indonesianNumberFormatThreadLocal.get() ?: DecimalFormat("#,##0.###", DecimalFormatSymbols(idLocale))
+    }
+    return formatter.format(normalized)
+}
+
+internal fun formatIndonesianQuantityInput(raw: String): String {
+    val cleaned = raw.filter { it.isDigit() || it == ',' }
+    val commaIdx = cleaned.indexOf(',')
+    val intRaw = (if (commaIdx >= 0) cleaned.substring(0, commaIdx) else cleaned)
+        .replace(Regex("^0+(?=\\d)"), "")
+    val decRaw = if (commaIdx >= 0) cleaned.substring(commaIdx + 1).replace(",", "").take(3) else null
+    val intFormatted = if (intRaw.isEmpty()) "" else buildString {
+        intRaw.forEachIndexed { idx, ch ->
+            if (idx > 0 && (intRaw.length - idx) % 3 == 0) append('.')
+            append(ch)
+        }
+    }
+    return if (decRaw != null) "${intFormatted.ifEmpty { "0" }},$decRaw" else intFormatted
+}
+
+internal fun parseIndonesianNumber(raw: String?): Double? {
+    val text = raw?.trim().orEmpty()
+    if (text.isBlank()) return null
+    return text.replace(".", "").replace(',', '.').toDoubleOrNull()
+}
+
+internal fun stockEquivalentLabel(value: Double, unit: String, itemName: String = ""): String? {
+    val abs = kotlin.math.abs(value)
+    if (abs < 0.0005) return null
+    val u = unit.trim().lowercase(Locale.ROOT)
+    if (u == "ml" && airMineralRegex.containsMatchIn(itemName)) {
+        return when {
+            abs >= 19_000.0 -> "= ${formatIndonesianNumber(value / 19_000.0, 2)} galon"
+            abs >= 1_000.0 -> "= ${formatIndonesianNumber(value / 1_000.0, 2)} liter (${formatIndonesianNumber(value / 19_000.0, 2)} galon)"
+            else -> null
+        }
+    }
+    if (u == "ml" && abs >= 1_000.0) return "= ${formatIndonesianNumber(value / 1_000.0, 2)} liter"
+    if ((u == "gram" || u == "g") && abs >= 1_000.0) return "= ${formatIndonesianNumber(value / 1_000.0, 2)} kg"
+    return null
+}
+
+internal fun formatStockWithEquivalent(value: String?, unit: String, itemName: String = ""): String {
+    val number = value?.trim()?.toDoubleOrNull() ?: parseIndonesianNumber(value) ?: 0.0
+    val base = "${formatIndonesianNumber(number)} $unit".trim()
+    val eq = stockEquivalentLabel(number, unit, itemName)
+    return if (eq != null) "$base ($eq)" else base
 }
 
 /** Hitung jeda polling berikutnya (ms) dengan backoff bertahap saat koneksi bermasalah. */
